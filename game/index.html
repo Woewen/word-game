@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Alchemy — 炼词术</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: radial-gradient(1100px 700px at 50% -10%, #3b2a6e 0%, #221741 45%, #150e2e 100%);
+    color: #f5eeda;
+    min-height: 100%;
+  }
+  #app { max-width: 1080px; margin: 0 auto; padding: 18px 24px 28px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  h1.title {
+    margin: 6px 0 0; text-align: center; font-size: 58px; letter-spacing: 4px;
+    color: #ffd75e; text-shadow: 0 3px 0 #7a4d00, 0 8px 24px rgba(0,0,0,.6);
+  }
+  .subtitle { text-align: center; font-size: 19px; color: #e8d9a8; margin: 4px 0 18px; }
+  .subtitle b { color: #ffd75e; }
+  .panel {
+    background: rgba(255, 255, 255, .07); border: 2px solid rgba(255, 215, 94, .55);
+    border-radius: 16px; padding: 18px 26px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .panel h2 { margin: 0 0 10px; color: #ffd75e; font-size: 24px; letter-spacing: 2px; }
+  .panel ol { margin: 0; padding-left: 22px; font-size: 18px; line-height: 1.65; }
+  .panel ol li b { color: #ffd75e; }
+  .twist { margin-top: 12px; font-size: 17px; color: #cfe8ff; }
+  .twist b { color: #8fd3ff; }
+  .controls-line { margin-top: 12px; font-size: 15px; color: #d8cfae; }
+  .controls-line kbd {
+    background: #2c2148; border: 1px solid #8a7cc0; border-bottom-width: 3px;
+    border-radius: 6px; padding: 1px 7px; font-family: inherit; color: #fff;
+  }
+  .big-btn {
+    display: block; margin: 20px auto 0; padding: 14px 54px; font-size: 26px; font-weight: bold;
+    font-family: inherit; letter-spacing: 2px; color: #3a2500; background: linear-gradient(#ffe27a, #f5b90c);
+    border: none; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 6px 0 #9a6a00, 0 12px 26px rgba(0,0,0,.5);
+  }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #9a6a00; }
+  .big-btn:disabled { opacity: .45; cursor: default; }
+  .foot { text-align: center; margin-top: 16px; color: #b9aede; font-size: 15px; }
+  /* ---- HUD ---- */
+  .hud { display: flex; gap: 12px; align-items: stretch; margin-bottom: 14px; }
+  .hud .cell {
+    flex: 1; text-align: center; background: rgba(255,255,255,.07);
+    border: 2px solid rgba(255,215,94,.4); border-radius: 12px; padding: 8px 4px;
+  }
+  .hud .cell .label { font-size: 13px; letter-spacing: 2px; color: #cbbd8f; }
+  .hud .cell .value { font-size: 30px; font-weight: bold; color: #fff; line-height: 1.1; }
+  .hud .cell .value.gold { color: #ffd75e; }
+  .timerbar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.12); margin-top: 6px; overflow: hidden; }
+  .timerbar > div { height: 100%; background: linear-gradient(90deg, #57d977, #ffd75e); width: 100%; }
+  .timerbar.low > div { background: linear-gradient(90deg, #ff5a5a, #ff9a3d); }
+  /* ---- Blocks ---- */
+  .blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 6px 0 16px; }
+  .block {
+    position: relative; padding: 20px 8px 16px; font-size: 30px; font-weight: bold; letter-spacing: 1px;
+    font-family: inherit; color: #241a3d; background: linear-gradient(#fff8e1, #ffe9a8);
+    border: 3px solid #d9a91c; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 5px 0 #a67c00, 0 8px 18px rgba(0,0,0,.4);
+  }
+  .block:hover { filter: brightness(1.06); }
+  .block .key {
+    position: absolute; top: 6px; left: 8px; font-size: 13px; font-weight: bold; color: #fff;
+    background: #5b4a9e; border-radius: 6px; padding: 1px 7px;
+  }
+  .block.selected {
+    background: linear-gradient(#ffe27a, #ffc93c); border-color: #fff3b0;
+    transform: translateY(2px); box-shadow: 0 0 0 3px #ffd75e, 0 5px 18px rgba(255, 215, 94, .55);
+  }
+  .block.used { opacity: .35; cursor: default; }
+  /* ---- Furnace ---- */
+  .furnace {
+    text-align: center; background: rgba(0,0,0,.30); border: 2px dashed rgba(255,215,94,.6);
+    border-radius: 16px; padding: 14px 18px 16px;
+  }
+  .furnace h3 { margin: 0 0 8px; font-size: 20px; letter-spacing: 3px; color: #ffb35c; }
+  .slots { display: flex; gap: 12px; justify-content: center; align-items: center; }
+  .slot {
+    min-width: 170px; min-height: 56px; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: bold; color: #ffd75e; background: rgba(255,255,255,.06);
+    border: 2px solid rgba(255,215,94,.5); border-radius: 12px; padding: 6px 16px;
+  }
+  .slot.empty { color: rgba(245,238,218,.35); font-size: 20px; font-weight: normal; }
+  .slot .plus { font-size: 30px; color: #ffd75e; }
+  .fuse-btn {
+    margin-top: 12px; padding: 10px 44px; font-size: 22px; font-weight: bold; font-family: inherit;
+    letter-spacing: 2px; color: #fff; background: linear-gradient(#ff7a3d, #e24800);
+    border: none; border-radius: 999px; cursor: pointer; box-shadow: 0 5px 0 #8f2c00, 0 8px 18px rgba(0,0,0,.45);
+  }
+  .fuse-btn:disabled { opacity: .4; cursor: default; }
+  .fuse-btn.ready { animation: glow 1s infinite alternate; }
+  @keyframes glow { from { box-shadow: 0 5px 0 #8f2c00, 0 0 12px rgba(255,140,60,.5); } to { box-shadow: 0 5px 0 #8f2c00, 0 0 30px rgba(255,180,80,.95); } }
+  /* ---- Feedback + chain ---- */
+  .feedback { min-height: 64px; text-align: center; margin-top: 14px; font-size: 26px; font-weight: bold; line-height: 1.3; }
+  .feedback.good { color: #ffd75e; text-shadow: 0 2px 12px rgba(255, 200, 40, .55); }
+  .feedback.bad { color: #ff7a6e; }
+  .feedback .meaning { display: block; font-size: 20px; color: #e8d9a8; font-weight: normal; }
+  .chain { text-align: center; color: #b9aede; font-size: 16px; min-height: 24px; }
+  .chain b { color: #ffd75e; }
+  .next-row { text-align: center; margin-top: 10px; }
+  /* ---- End screen ---- */
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 18px 0; }
+  .stat {
+    text-align: center; background: rgba(255,255,255,.07); border: 2px solid rgba(255,215,94,.4);
+    border-radius: 14px; padding: 16px 8px;
+  }
+  .stat .label { font-size: 14px; letter-spacing: 2px; color: #cbbd8f; }
+  .stat .value { font-size: 38px; font-weight: bold; color: #ffd75e; }
+  .stat .value small { font-size: 20px; color: #f5eeda; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Start screen -->
+  <section id="screen-start" class="screen active">
+    <h1 class="title">⚗ WORD ALCHEMY</h1>
+    <p class="subtitle"><b>炼词术</b> · Fuse two word-parts into a real English word — 熔出真正的复合词</p>
+    <div class="panel">
+      <h2>HOW TO PLAY · 玩法</h2>
+      <ol>
+        <li>Six word blocks appear. <b>Exactly TWO</b> of them fuse into a real compound word.</li>
+        <li>Click two blocks (or press <b>1–6</b>) to drop them into the furnace.</li>
+        <li>Press <b>FUSE</b> (or <b>Enter</b>). A real word scores points — a wrong pair just smokes, <b>−5</b>.</li>
+        <li><b>10 rounds, 30 seconds each.</b> Streaks pay extra: <b>+2 per streak step</b>.</li>
+      </ol>
+      <p class="twist">✦ <b>The twist:</b> every round hides <b>ONE true fusion</b> among look-alikes — spot the pair that really belongs together. 熔对加分，熔错冒烟，连胜有加成。</p>
+      <p class="controls-line">Controls · 操作：mouse — click blocks &nbsp;·&nbsp; keyboard — <kbd>1</kbd>–<kbd>6</kbd> select, <kbd>Enter</kbd> fuse, <kbd>R</kbd> next round</p>
+    </div>
+    <button id="btn-start" class="big-btn">▶ START ALCHEMY</button>
+    <p class="foot">10 rounds · 6 blocks · 30s each · 60 compound words inside</p>
+  </section>
+
+  <!-- Play screen -->
+  <section id="screen-play" class="screen">
+    <div class="hud">
+      <div class="cell"><div class="label">ROUND</div><div class="value" id="hud-round">1 / 10</div></div>
+      <div class="cell"><div class="label">SCORE</div><div class="value gold" id="hud-score">0</div></div>
+      <div class="cell"><div class="label">STREAK 🔥</div><div class="value" id="hud-streak">0</div></div>
+      <div class="cell"><div class="label">TIME</div><div class="value" id="hud-time">30s</div><div class="timerbar" id="timerbar"><div id="timerfill"></div></div></div>
+    </div>
+    <div class="blocks" id="blocks"></div>
+    <div class="furnace">
+      <h3>⚗ FURNACE · 熔炉</h3>
+      <div class="slots">
+        <div class="slot empty" id="slot-a">drop a block…</div>
+        <div class="plus">+</div>
+        <div class="slot empty" id="slot-b">drop a block…</div>
+      </div>
+      <button id="btn-fuse" class="fuse-btn" disabled>🔥 FUSE</button>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="chain" id="chain"></div>
+    <div class="next-row"><button id="btn-next" class="big-btn" style="display:none; font-size:20px; padding:10px 40px;">NEXT ROUND → &nbsp;(R)</button></div>
+  </section>
+
+  <!-- End screen -->
+  <section id="screen-end" class="screen">
+    <h1 class="title">🏆 ALCHEMY COMPLETE!</h1>
+    <p class="subtitle">炼金完成 · Here is how your words turned to gold</p>
+    <div class="stats">
+      <div class="stat"><div class="label">TOTAL SCORE · 总分</div><div class="value" id="end-score">0</div></div>
+      <div class="stat"><div class="label">CORRECT · 答对</div><div class="value" id="end-correct">0<small> / 10</small></div></div>
+      <div class="stat"><div class="label">LONGEST STREAK · 最长连胜</div><div class="value" id="end-streak">0</div></div>
+      <div class="stat"><div class="label">BEST WORD · 最佳合成词</div><div class="value" style="font-size:30px;" id="end-best">—</div></div>
+    </div>
+    <div class="chain" id="end-chain" style="font-size:18px;"></div>
+    <button id="btn-again" class="big-btn">↻ PLAY AGAIN</button>
+  </section>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
